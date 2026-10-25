@@ -1056,10 +1056,10 @@ bool tree_sitter_autohotkey_external_scanner_scan(void *payload, TSLexer *lexer,
     lexer->advance(lexer, false);
     lexer->mark_end(lexer);
 
-    // Skip whitespace to see what follows
-    skip_whitespace(lexer);
+    // Skip whitespace and comments to see what follows
+    int32_t next = next_code_char(lexer);
 
-    if (lexer->lookahead == ')' || lexer->lookahead == ']') {
+    if (next == ')' || next == ']') {
       lexer->result_symbol = ARRAY_EXPANSION_MARKER;
       return true;
     }

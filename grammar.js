@@ -222,6 +222,16 @@ export default grammar({
       $._eol,
     )),
 
+    // A directive comment between the elements of an array or object literal. These can't end
+    // with `_eol` - the scanner doesn't emit it in continuation-by-enclosure contexts - so the
+    // name and arguments are immediate tokens instead, which keeps them from running onto the
+    // next line.
+    _enclosed_directive_comment: $ => prec(PREC.COMMENT, seq(
+      token(';@'),
+      field('directive', alias(token.immediate(/[^\s]*/), $.directive_identifier)),
+      optional(field('arguments', alias(token.immediate(/[^\r\n]+/), $.directive_arguments))),
+    )),
+
     //# region General Expressions
 
     _control_flow_statement: $ => choice(
@@ -668,32 +678,18 @@ export default grammar({
       $.empty_arg,
     ),
 
-    arg_sequence: $ => prec.right(choice(
-      // Args without expansion
-      seq(
-        $._arg,
-        repeat(seq(',', $._arg)),
-        /**
-         * A trailing comma is allowed but ignored - you can test this
-         *    Function(params*) => MsgBox(params.length)
-         *    Function(1,) ; "1"
-         */
-        optional(','),
-      ),
-      // Only the *last* argument may be expanded, hence the separate alternatives rather
-      // than admitting array_expansion_operation as an ordinary `_arg`. They share the
-      // `_arg (',' _arg)*` prefix with the branch above so that LALR can defer the decision
-      // to the marker itself.
-      // Single arg with expansion
-      $.array_expansion_operation,
-      // Multiple args with last one having expansion
-      seq(
-        $._arg,
-        repeat(seq(',', $._arg)),
-        ',',
-        $.array_expansion_operation,
-      ),
-    )),
+    arg_sequence: $ => _arg_sequence($, $._arg, ',', $.array_expansion_operation),
+
+    // An arg_sequence that may contain directive comments between its elements; see
+    // array_literal.
+    _array_element_sequence: $ => _arg_sequence(
+      $,
+      seq($._arg, repeat($._directive_comments)),
+      seq(',', repeat($._directive_comments)),
+      seq($.array_expansion_operation, repeat($._directive_comments)),
+    ),
+
+    _directive_comments: $ => alias($._enclosed_directive_comment, $.directive_comment),
 
     // Postfix `*`, which expands an iterable into the enclosing argument list or array
     // literal. array_expansion_marker is produced by the external scanner, which
@@ -879,7 +875,6 @@ export default grammar({
 
     hex_literal: $ => token(/0[xX][0-9a-fA-F]+/),
 
-
     boolean_literal: $ => token(
       prec(PREC.KEYWORD, choice(/true/i, /false/i)),
     ),
@@ -892,19 +887,30 @@ export default grammar({
     // The elements are an arg_sequence rather than an expression_sequence: an array literal
     // takes exactly what an argument list takes, including elided elements (`[1,,3]`) and a
     // trailing array expansion (`[a, rest*]`), neither of which is an expression.
+    //
+    // Directive comments (`;@region`, `;@Ahk2Exe-IgnoreBegin`) may appear between elements and
+    // members. The interpreter treats them as plain line comments, but tooling reads them.
     array_literal: $ => seq(
       '[',
-      field('elements', optional($.arg_sequence)),
+      repeat($._directive_comments),
+      field('elements', optional(alias($._array_element_sequence, $.arg_sequence))),
       ']'),
 
-    object_literal: $ => seq('{', optional($._object_literal_member_sequence), '}'),
+    object_literal: $ => seq(
+      '{',
+      repeat($._directive_comments),
+      optional($._object_literal_member_sequence),
+      '}',
+    ),
 
     _object_literal_member_sequence: $ => seq(
-      $.object_literal_member,
-      repeat(seq(',', $.object_literal_member)),
+      $._object_literal_member,
+      repeat(seq(',', repeat($._directive_comments), $._object_literal_member)),
       // like arg sequences, trailing commas allowed and ignored
-      optional(','),
+      optional(seq(',', repeat($._directive_comments))),
     ),
+
+    _object_literal_member: $ => seq($.object_literal_member, repeat($._directive_comments)),
 
     object_literal_member: $ => seq(
       field('key', choice(
@@ -1900,6 +1906,44 @@ export default grammar({
  */
 function kwtok(pattern) {
   return token(prec(PREC.KEYWORD, pattern));
+}
+
+/**
+ * An argument list: `arg (sep arg)*` with an optional trailing separator, where only the last
+ * argument may be expanded.
+ *
+ * @param {GrammarSymbols<string>} $
+ * @param {RuleOrLiteral} arg        a single argument
+ * @param {RuleOrLiteral} sep        the separator between arguments
+ * @param {RuleOrLiteral} expansion  an expanded (`args*`) final argument
+ */
+function _arg_sequence($, arg, sep, expansion) {
+  return prec.right(choice(
+    // Args without expansion
+    seq(
+      arg,
+      repeat(seq(sep, arg)),
+      /**
+       * A trailing comma is allowed but ignored - you can test this
+       *    Function(params*) => MsgBox(params.length)
+       *    Function(1,) ; "1"
+       */
+      optional(sep),
+    ),
+    // Only the *last* argument may be expanded, hence the separate alternatives rather
+    // than admitting array_expansion_operation as an ordinary `_arg`. They share the
+    // `_arg (',' _arg)*` prefix with the branch above so that LALR can defer the decision
+    // to the marker itself.
+    // Single arg with expansion
+    expansion,
+    // Multiple args with last one having expansion
+    seq(
+      arg,
+      repeat(seq(sep, arg)),
+      sep,
+      expansion,
+    ),
+  ));
 }
 
 /**

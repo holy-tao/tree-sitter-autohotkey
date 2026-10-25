@@ -705,3 +705,34 @@ Func(a*, b)
 --------------------------------------------------------------------------------
 
 
+================================================================================
+Array expansion followed by a comment
+================================================================================
+
+Func(a, rest* ; comment
+)
+x := [a,
+    rest* ; comment
+]
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_call
+    (identifier)
+    (arg_sequence
+      (identifier)
+      (array_expansion_operation
+        (identifier)
+        (array_expansion_marker)))
+    (line_comment))
+  (assignment_operation
+    (identifier)
+    (assignment_operator)
+    (array_literal
+      (arg_sequence
+        (identifier)
+        (array_expansion_operation
+          (identifier)
+          (array_expansion_marker)))
+      (line_comment))))

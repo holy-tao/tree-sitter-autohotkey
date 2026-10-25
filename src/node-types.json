@@ -372,6 +372,10 @@
           "named": true
         },
         {
+          "type": "directive_comment",
+          "named": true
+        },
+        {
           "type": "empty_arg",
           "named": true
         }
@@ -418,6 +422,16 @@
           }
         ]
       }
+    },
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "directive_comment",
+          "named": true
+        }
+      ]
     }
   },
   {
@@ -4376,6 +4390,10 @@
       "multiple": true,
       "required": false,
       "types": [
+        {
+          "type": "directive_comment",
+          "named": true
+        },
         {
           "type": "object_literal_member",
           "named": true

@@ -364,3 +364,227 @@ Empty line comment
 
 (source_file
   (line_comment))
+
+================================================================================
+Directive comments in object literal
+================================================================================
+
+x := {
+    ;@region Points
+    a: 1,
+    ;@endregion
+    b: 2 ;@Ahk2Exe-Keep
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (assignment_operation
+    (identifier)
+    (assignment_operator)
+    (object_literal
+      (directive_comment
+        (directive_identifier)
+        (directive_arguments))
+      (object_literal_member
+        (identifier)
+        (integer_literal))
+      (directive_comment
+        (directive_identifier))
+      (object_literal_member
+        (identifier)
+        (integer_literal))
+      (directive_comment
+        (directive_identifier)))))
+
+================================================================================
+Directive comments after comma in object literal
+================================================================================
+
+x := {a: 1, ;@region after comma
+    b: 2, ;@endregion
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (assignment_operation
+    (identifier)
+    (assignment_operator)
+    (object_literal
+      (object_literal_member
+        (identifier)
+        (integer_literal))
+      (directive_comment
+        (directive_identifier)
+        (directive_arguments))
+      (object_literal_member
+        (identifier)
+        (integer_literal))
+      (directive_comment
+        (directive_identifier)))))
+
+================================================================================
+Object literal containing only directive comments
+================================================================================
+
+x := {
+    ;@region
+    ;@endregion
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (assignment_operation
+    (identifier)
+    (assignment_operator)
+    (object_literal
+      (directive_comment
+        (directive_identifier))
+      (directive_comment
+        (directive_identifier)))))
+
+================================================================================
+Directive comments in array literal
+================================================================================
+
+x := [
+    ;@Ahk2Exe-IgnoreBegin
+    1,
+    ;@Ahk2Exe-IgnoreEnd
+    2 ;@region trailing
+]
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (assignment_operation
+    (identifier)
+    (assignment_operator)
+    (array_literal
+      (directive_comment
+        (directive_identifier))
+      (arg_sequence
+        (integer_literal)
+        (directive_comment
+          (directive_identifier))
+        (integer_literal)
+        (directive_comment
+          (directive_identifier)
+          (directive_arguments))))))
+
+================================================================================
+Array literal containing only directive comments
+================================================================================
+
+x := [
+    ;@region
+]
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (assignment_operation
+    (identifier)
+    (assignment_operator)
+    (array_literal
+      (directive_comment
+        (directive_identifier)))))
+
+================================================================================
+Directive comment after trailing comma in array literal
+================================================================================
+
+x := [1, 2,
+    ;@endregion
+]
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (assignment_operation
+    (identifier)
+    (assignment_operator)
+    (array_literal
+      (arg_sequence
+        (integer_literal)
+        (integer_literal)
+        (directive_comment
+          (directive_identifier))))))
+
+================================================================================
+Directive comment after array expansion
+================================================================================
+
+x := [1,
+    rest* ;@endregion
+]
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (assignment_operation
+    (identifier)
+    (assignment_operator)
+    (array_literal
+      (arg_sequence
+        (integer_literal)
+        (array_expansion_operation
+          (identifier)
+          (array_expansion_marker))
+        (directive_comment
+          (directive_identifier))))))
+
+================================================================================
+Directive comments in nested literals
+================================================================================
+
+Foo({
+    ;@region
+    a: [ ;@inner
+        1 ; plain
+    ], ;@endregion
+})
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_call
+    (identifier)
+    (arg_sequence
+      (object_literal
+        (directive_comment
+          (directive_identifier))
+        (object_literal_member
+          (identifier)
+          (array_literal
+            (directive_comment
+              (directive_identifier))
+            (arg_sequence
+              (integer_literal))
+            (line_comment)))
+        (directive_comment
+          (directive_identifier))))))
+
+================================================================================
+Directive comment does not consume the next line in a literal
+================================================================================
+
+x := {
+    ;@region
+    a: 1
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (assignment_operation
+    (identifier)
+    (assignment_operator)
+    (object_literal
+      (directive_comment
+        (directive_identifier))
+      (object_literal_member
+        (identifier)
+        (integer_literal)))))
